@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TKI 갈등처리 스타일 진단기</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nanum Gothic', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 900px;
+            min-height: 500px;
+            padding: 30px;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #666;
+        }
+
+        .name-input-section {
+            text-align: center;
+            display: block;
+        }
+
+        .name-input-container {
+            margin-bottom: 30px;
+        }
+
+        .name-input-container label {
+            display: block;
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .name-input-container input {
+            width: 100%;
+            max-width: 400px;
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            font-family: 'Nanum Gothic', sans-serif;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .name-input-container input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .start-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-family: 'Nanum Gothic', sans-serif;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .start-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .start-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .question-section {
+            text-align: center;
+            display: none;
+        }
+
+        .question-number {
+            font-size: 1.2rem;
+            color: #764ba2;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .question-container {
+            margin-bottom: 30px;
+        }
+
+        .choice-button {
+            display: block;
+            width: 100%;
+            padding: 15px 20px;
+            margin: 10px 0;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            font-family: 'Nanum Gothic', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .choice-button:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+
+        .choice-button.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .next-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.3rem;
+            font-family: 'Nanum Gothic', sans-serif;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .next-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .next-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .result-section {
+            text-align: center;
+            display: none;
+        }
+
+        .result-title {
+            font-size: 1.6rem;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .result-summary {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            min-width: 120px;
+            border: 2px solid #e9ecef;
+        }
+
+        .result-item h3 {
+            font-size: 1.2rem;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .result-item p {
+            font-size: 1.6rem;
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .chart-container {
+            margin: 20px 0;
+            height: 400px;
+            display: block;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .chart-button, .restart-button, .download-button {
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.3rem;
+            font-family: 'Nanum Gothic', sans-serif;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .chart-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+        }
+
+        .download-button {
+            background: linear-gradient(45deg, #28a745, #20c997);
+        }
+
+        .restart-button {
+            background: linear-gradient(45deg, #dc3545, #c82333);
+        }
+
+        .chart-button:hover, .restart-button:hover, .download-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .guide-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .guide-section h3 {
+            color: #333;
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .guide-section h4 {
+            color: #667eea;
+            font-size: 1.2rem;
+            margin: 15px 0 10px 0;
+            font-weight: 600;
+        }
+
+        .guide-section ul {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+
+        .guide-section li {
+            margin: 8px 0;
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        .guide-section p {
+            margin: 10px 0;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .style-detail {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .style-detail strong {
+            color: #333;
+            font-weight: 700;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+
+        .alert-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid #c3e6cb;
+            display: none;
+        }
+
+        .alert-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .choice-button {
+                font-size: 1.2rem;
+                padding: 12px 15px;
+            }
+            
+            .result-summary {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .chart-button, .restart-button, .download-button {
+                width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>TKI 갈등처리 스타일 진단기</h1>
+            <p>총 30문항으로 구성된 진단을 통해 갈등 상황에서의 대처 스타일을 분석합니다.</p>
+        </div>
+
+        <div class="name-input-section" id="nameInputSection">
+            <div class="name-input-container">
+                <label for="userName">진단을 시작하기 전에 성함을 입력해 주세요</label>
+                <input type="text" id="userName" placeholder="이름을 입력하세요" maxlength="20">
+                <br>
+                <button class="start-button" id="startButton" onclick="startTest()" disabled>진단 시작하기</button>
+            </div>
+            <div class="alert-message" id="nameAlert"></div>
+        </div>
+
+        <div class="question-section" id="questionSection">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="question-number" id="questionNumber">1 / 30</div>
+            <div class="question-container">
+                <button class="choice-button" id="choiceA" onclick="selectChoice('A')">A. 선택지 A</button>
+                <button class="choice-button" id="choiceB" onclick="selectChoice('B')">B. 선택지 B</button>
+            </div>
+            <button class="next-button" id="nextButton" onclick="nextQuestion()" disabled>다음</button>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <h2 class="result-title" id="resultTitle">진단 결과</h2>
+            <div class="result-summary" id="resultSummary"></div>
+            
+            <div class="chart-container">
+                <canvas id="radarChart"></canvas>
+            </div>
+
+            <div class="action-buttons">
+                <button class="download-button" onclick="downloadPDF()">PDF 다운로드</button>
+                <button class="restart-button" onclick="restartTest()">다시 시작하기</button>
+            </div>
+            
+            <div class="guide-section" id="guideSection">
+                <h3>갈등관리 스타일 해설</h3>
+                
+                <h4>Thomas-Kilmann 갈등관리 모델 개요</h4>
+                <p>상황에 따른 5가지 갈등 대응 스타일(경쟁, 회피, 수용, 타협, 협력)을 제시하고, 자신이 주로 사용하는 스타일의 강·약점을 이해한 뒤 유연하게 전환할 수 있어야 함</p>
+                
+                <h4>모델 축과 스타일 매핑</h4>
+                <ul>
+                    <li><strong>자기주장성(Assertiveness)</strong> vs <strong>협력성(Cooperativeness)</strong> 축</li>
+                    <li>5가지 스타일을 2×2 매트릭스에 배치하여 각 스타일의 위치와 특성 시각화</li>
+                </ul>
+                
+                <h4>각 갈등 대응 스타일 특징</h4>
+                
+                <div class="style-detail">
+                    <strong>문제해결형(Collaborating)</strong>: 높은 주장성·높은 협력성
+                    <br>→ 창의적 해법·장기적 신뢰 구축
+                    <br>→ 시간·에너지 소모 크며 전원 참여 필요
+                    <br>→ (예) 공정 개선, 크로스팀 협업, 시스템 혁신
+                </div>
+                
+                <div class="style-detail">
+                    <strong>강경형(Competing)</strong>: 높은 주장성, 낮은 협력성
+                    <br>→ 신속한 의사결정, 위기 대응에 유리
+                    <br>→ 관계 악화·저항 유발 위험
+                    <br>→ (예) 안전사고 즉시 작업 중단, 규정 위반 강력 제재
+                </div>
+                
+                <div class="style-detail">
+                    <strong>유연형(Accommodating)</strong>: 낮은 주장성, 높은 협력성
+                    <br>→ 관계 회복·팀워크 강화
+                    <br>→ 자기 억제·불만 누적 가능
+                    <br>→ (예) 부서 간 신뢰 회복, 선배 조언 수용
+                </div>
+                
+                <div class="style-detail">
+                    <strong>회피형(Avoiding)</strong>: 낮은 주장성, 낮은 협력성
+                    <br>→ 감정 냉각기 제공·자원 절약
+                    <br>→ 해결 지연·신뢰 저하 우려
+                    <br>→ (예) 격앙된 회의 후 휴식, 추가 정보 확보 전 미룸
+                </div>
+                
+                <div class="style-detail">
+                    <strong>타협형(Compromising)</strong>: 중간 주장성·중간 협력성
+                    <br>→ 빠른 합의·자원 효율적 사용
+                    <br>→ 최적 해법 미흡·근본 문제 방치
+                    <br>→ (예) 예산·일정 배분, 목표 설정·노즐 개수 조정
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                number: 1,
+                A: "나는 책임을 상대방에게 전가할 때가 있다.",
+                B: "나는 의견이 일치하지 않는 상황에서 문제 해결을 할 경우 생기는 공통이익을 강조한다."
+            },
+            {
+                number: 2,
+                A: "나는 타협점을 찾아내려고 노력한다.",
+                B: "나는 나와 상대방의 현 상황에 초점을 맞추어 대화해 나간다."
+            },
+            {
+                number: 3,
+                A: "나는 통상적으로 내 목표 달성을 위해서는 강경한 입장을 취한다.",
+                B: "나는 상대방의 감정을 건드리지 않도록 유의하며, 관계 유지를 위해 노력한다."
+            },
+            {
+                number: 4,
+                A: "나는 타협점을 찾아내려고 노력한다.",
+                B: "나는 상대방이 원한다면 때때로 내가 원하는 것이라도 양보한다."
+            },
+            {
+                number: 5,
+                A: "나는 해결 방안을 찾기 위해 끈기를 가지고 상대방의 참여를 요청한다.",
+                B: "나는 불필요한 긴장 관계를 피하기 위해 노력한다."
+            },
+            {
+                number: 6,
+                A: "나는 나 자신을 위해 불쾌한 일을 만들지 않으려고 노력한다.",
+                B: "나는 내 입장이 채택되도록 노력한다."
+            },
+            {
+                number: 7,
+                A: "나는 충분히 생각할 시간을 갖기 위해 쟁점 사항에 대한 논의를 후일로 미루기도 한다.",
+                B: "나는 다른 것을 얻기 위해 얼마 만큼은 포기한다."
+            },
+            {
+                number: 8,
+                A: "나는 일반적으로 내 목표 달성을 위해서는 강경하다.",
+                B: "나는 현 상황과 쟁점 사항에 대한 나의 입장을 상대방에게 모두 알려준다."
+            },
+            {
+                number: 9,
+                A: "나는 견해 차이가 나더라도 우려할 만한 것이라고는 느끼지 않는다.",
+                B: "나는 내가 원하는 방향으로 끈기 있게 상대방을 유도한다."
+            },
+            {
+                number: 10,
+                A: "나는 일반적으로 내 목표 달성을 위해서는 강경하다.",
+                B: "나는 타협점을 찾아내려고 노력한다."
+            },
+            {
+                number: 11,
+                A: "나는 현 상황과 쟁점 사항에 대한 나의 입장을 상대방에게 모두 알려준다.",
+                B: "나는 상대방의 감정을 건드리지 않도록 유의하며 관계 유지를 위해 노력한다."
+            },
+            {
+                number: 12,
+                A: "나는 논쟁을 불러일으키는 것을 막기 위해 내 생각을 밝히지 않을 경우가 있다.",
+                B: "나는 상대방이 내 입장을 존중한다면 나도 상대방의 입장을 존중한다."
+            },
+            {
+                number: 13,
+                A: "나는 견해 차이가 있을 때 중간 점 부근을 제안한다.",
+                B: "나는 내 관점을 이해시키기 위해 끈기 있게 노력한다."
+            },
+            {
+                number: 14,
+                A: "나는 상대방에게 내 입장을 말하고 나서 상대방의 입장을 밝히도록 요청한다.",
+                B: "나는 상대방에게 내 입장의 이유와 그 이득을 이해시키려고 노력한다."
+            },
+            {
+                number: 15,
+                A: "나는 상대방의 감정을 건드리지 않도록 유의하며 관계 유지를 위해 노력한다.",
+                B: "나는 긴장 상태를 피하기 위한 조치를 취한다."
+            },
+            {
+                number: 16,
+                A: "나는 상대방의 감정이 상하지 않도록 유의한다.",
+                B: "나는 상대방에게 내 관점의 장점을 확신시키려고 노력한다."
+            },
+            {
+                number: 17,
+                A: "나는 일반적으로 내 목표 달성을 위해서는 강경하다.",
+                B: "나는 불필요한 긴장 상태를 피하려고 노력한다."
+            },
+            {
+                number: 18,
+                A: "나는 상대방이 중요하게 생각하는 것이라면 그들의 관점을 존중한다.",
+                B: "나는 상대방이 내 입장을 존중해 준다면 나도 상대방의 입장을 존중한다."
+            },
+            {
+                number: 19,
+                A: "나는 현 상황과 쟁점 사항에 대한 나의 입장을 상대방에게 모두 알려준다.",
+                B: "나는 충분히 생각할 시간을 갖기 위해 쟁점 사항에 대한 논의를 후일로 미루기도 한다."
+            },
+            {
+                number: 20,
+                A: "나는 쌍방의 견해 차이가 있는 부분이 있다면 즉시 검토에 착수한다.",
+                B: "나는 쌍방의 득실이 공평하게 반영되는 방안을 찾는다."
+            },
+            {
+                number: 21,
+                A: "나는 협상에 임하면서 상대방이 처한 상황에 대해 자세히 알고자 노력한다.",
+                B: "나는 언제나 문제를 직접 다루는 편이다."
+            },
+            {
+                number: 22,
+                A: "나는 나와 상대방의 입장 사이에서 중간 타협점을 찾는다.",
+                B: "나는 내가 원하는 사항을 주장한다."
+            },
+            {
+                number: 23,
+                A: "나는 자주 쌍방이 원하는 모든 것을 충족시킬 수 있도록 하기 위해 노력한다.",
+                B: "나는 문제 해결 책임을 상대방에게 전가할 때가 있다."
+            },
+            {
+                number: 24,
+                A: "만약 상대방 입장에서 상대방에게 매우 중요해 보이면 그가 원하는 것을 얻을 수 있도록 한다.",
+                B: "나는 상대방이 타협하도록 유도한다."
+            },
+            {
+                number: 25,
+                A: "나는 상대방에게 내 입장의 이유와 그 이득을 이해시키려고 노력한다.",
+                B: "나는 협상에 임하면서 상대방이 처한 상황에 대해 자세히 알고자 노력한다."
+            },
+            {
+                number: 26,
+                A: "나는 중간 점 부근의 해결책을 제안한다.",
+                B: "나는 거의 항상 쌍방의 욕구를 충족시키기 위해 노력한다."
+            },
+            {
+                number: 27,
+                A: "나는 논쟁을 불러일으키는 것을 막기 위해 내 생각을 밝히지 않을 경우가 있다.",
+                B: "나는 상대방이 중요하게 생각하는 것이라면 그들의 관점을 존중한다."
+            },
+            {
+                number: 28,
+                A: "내 목표 달성을 위해서는 강경하다.",
+                B: "나는 일반적으로 서로가 만족하는 해결 방안을 찾기 위해 상대방의 참여를 요청한다."
+            },
+            {
+                number: 29,
+                A: "나는 중간 점 부근의 해결책을 제안한다.",
+                B: "나는 견해 차이가 나더라도 항상 우려할 만한 것이라고 느끼지 않는다."
+            },
+            {
+                number: 30,
+                A: "나는 상대방의 감정이 상하지 않도록 노력한다.",
+                B: "나는 항상 문제점에 대해 상대방과 의견을 나누어 함께 해결하도록 한다."
+            }
+        ];
+
+        const scoring = [
+            { A: "회피", B: "유연" },
+            { A: "타협", B: "문제해결" },
+            { A: "강경", B: "유연" },
+            { A: "타협", B: "유연" },
+            { A: "문제해결", B: "회피" },
+            { A: "회피", B: "강경" },
+            { A: "회피", B: "타협" },
+            { A: "강경", B: "문제해결" },
+            { A: "회피", B: "강경" },
+            { A: "강경", B: "타협" },
+            { A: "문제해결", B: "유연" },
+            { A: "회피", B: "타협" },
+            { A: "타협", B: "강경" },
+            { A: "문제해결", B: "강경" },
+            { A: "유연", B: "회피" },
+            { A: "유연", B: "강경" },
+            { A: "강경", B: "회피" },
+            { A: "유연", B: "타협" },
+            { A: "문제해결", B: "회피" },
+            { A: "문제해결", B: "타협" },
+            { A: "유연", B: "문제해결" },
+            { A: "타협", B: "강경" },
+            { A: "문제해결", B: "회피" },
+            { A: "유연", B: "타협" },
+            { A: "강경", B: "유연" },
+            { A: "타협", B: "문제해결" },
+            { A: "회피", B: "유연" },
+            { A: "강경", B: "문제해결" },
+            { A: "타협", B: "회피" },
+            { A: "유연", B: "문제해결" }
+        ];
+
+        let currentQuestion = 0;
+        let answers = [];
+        let scores = {
+            "문제해결": 0,
+            "강경": 0,
+            "유연": 0,
+            "회피": 0,
+            "타협": 0
+        };
+        let selectedChoice = null;
+        let userName = '';
+
+        // 이름 입력 이벤트
+        document.getElementById('userName').addEventListener('input', function() {
+            const name = this.value.trim();
+            const startButton = document.getElementById('startButton');
+            
+            if (name.length > 0) {
+                startButton.disabled = false;
+                userName = name;
+            } else {
+                startButton.disabled = true;
+            }
+        });
+
+        function startTest() {
+            const nameInput = document.getElementById('userName').value.trim();
+            if (nameInput === '') {
+                showAlert('이름을 입력해주세요.', 'error');
+                return;
+            }
+            
+            userName = nameInput;
+            localStorage.setItem('tkiUserName', userName);
+            
+            document.getElementById('nameInputSection').style.display = 'none';
+            document.getElementById('questionSection').style.display = 'block';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const question = questions[currentQuestion];
+            document.getElementById('questionNumber').textContent = `${currentQuestion + 1} / 30`;
+            document.getElementById('choiceA').textContent = `A. ${question.A}`;
+            document.getElementById('choiceB').textContent = `B. ${question.B}`;
+            
+            // Reset selection
+            selectedChoice = null;
+            document.getElementById('choiceA').classList.remove('selected');
+            document.getElementById('choiceB').classList.remove('selected');
+            document.getElementById('nextButton').disabled = true;
+            
+            // Update progress
+            const progress = ((currentQuestion + 1) / 30) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        function selectChoice(choice) {
+            selectedChoice = choice;
+            
+            document.getElementById('choiceA').classList.remove('selected');
+            document.getElementById('choiceB').classList.remove('selected');
+            
+            if (choice === 'A') {
+                document.getElementById('choiceA').classList.add('selected');
+            } else {
+                document.getElementById('choiceB').classList.add('selected');
+            }
+            
+            document.getElementById('nextButton').disabled = false;
+        }
+
+        function nextQuestion() {
+            if (selectedChoice === null) return;
+            
+            answers[currentQuestion] = selectedChoice;
+            const style = scoring[currentQuestion][selectedChoice];
+            scores[style]++;
+            
+            currentQuestion++;
+            
+            if (currentQuestion < 30) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('questionSection').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'block';
+            
+            // 사용자 이름 표시
+            const storedName = localStorage.getItem('tkiUserName') || userName;
+            document.getElementById('resultTitle').textContent = `${storedName}님의 진단결과`;
+            
+            displayScores();
+            createRadarChart();
+        }
+
+        function displayScores() {
+            const resultSummary = document.getElementById('resultSummary');
+            resultSummary.innerHTML = '';
+            
+            Object.entries(scores).forEach(([style, score]) => {
+                const resultItem = document.createElement('div');
+                resultItem.className = 'result-item';
+                resultItem.innerHTML = `
+                    <h3>${style}</h3>
+                    <p>${score}</p>
+                `;
+                resultSummary.appendChild(resultItem);
+            });
+        }
+
+        function createRadarChart() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            
+            const labels = ['문제해결', '강경', '유연', '회피', '타협'];
+            const maxValues = [10, 7, 6, 7, 8];
+            const minValues = [7, 4, 3, 4, 5];
+            const userValues = labels.map(label => scores[label]);
+            
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '최대값',
+                            data: maxValues,
+                            borderColor: 'rgba(54, 162, 235, 0.8)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            borderWidth: 1,
+                            pointRadius: 3
+                        },
+                        {
+                            label: '최소값',
+                            data: minValues,
+                            borderColor: 'rgba(255, 99, 132, 0.8)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            borderWidth: 1,
+                            pointRadius: 3
+                        },
+                        {
+                            label: '나의 결과',
+                            data: userValues,
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointBackgroundColor: 'rgba(75, 192, 192, 1)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 12,
+                            min: 0,
+                            ticks: {
+                                stepSize: 2,
+                                font: {
+                                    size: 12,
+                                    family: 'Nanum Gothic'
+                                }
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 14,
+                                    family: 'Nanum Gothic',
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 12,
+                                    family: 'Nanum Gothic'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function downloadPDF() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                // 첫 번째 페이지 - 결과 요약
+                const storedName = localStorage.getItem('tkiUserName') || userName;
+                
+                // 한국어 폰트 설정을 위한 fallback
+                pdf.setFont('helvetica');
+                
+                // 제목
+                pdf.setFontSize(18);
+                pdf.text(`${storedName}님의 TKI 진단결과`, 105, 20, { align: 'center' });
+                
+                // 점수 표시
+                pdf.setFontSize(14);
+                pdf.text('갈등처리 스타일별 점수', 20, 40);
+                
+                let yPos = 55;
+                Object.entries(scores).forEach(([style, score]) => {
+                    pdf.setFontSize(12);
+                    pdf.text(`${style}: ${score}점`, 30, yPos);
+                    yPos += 15;
+                });
+                
+                // 차트 캡처 및 추가
+                const chartCanvas = document.getElementById('radarChart');
+                const chartDataURL = chartCanvas.toDataURL('image/png', 1.0);
+                pdf.addImage(chartDataURL, 'PNG', 20, 130, 170, 120);
+                
+                // 두 번째 페이지 - 상세 해설
+                pdf.addPage();
+                pdf.setFontSize(16);
+                pdf.text('갈등관리 스타일 해설', 20, 20);
+                
+                const guideText = [
+                    'Thomas-Kilmann 갈등관리 모델 개요',
+                    '상황에 따른 5가지 갈등 대응 스타일을 제시하고,',
+                    '자신이 주로 사용하는 스타일의 강약점을 이해한 뒤',
+                    '유연하게 전환할 수 있어야 합니다.',
+                    '',
+                    '5가지 갈등 대응 스타일:',
+                    '1. 문제해결형: 높은 주장성과 높은 협력성',
+                    '2. 강경형: 높은 주장성, 낮은 협력성',
+                    '3. 유연형: 낮은 주장성, 높은 협력성',
+                    '4. 회피형: 낮은 주장성, 낮은 협력성',
+                    '5. 타협형: 중간 주장성, 중간 협력성'
+                ];
+                
+                pdf.setFontSize(10);
+                let textYPos = 35;
+                guideText.forEach(line => {
+                    pdf.text(line, 20, textYPos);
+                    textYPos += 8;
+                });
+                
+                // PDF 다운로드
+                pdf.save(`${storedName}_TKI진단결과.pdf`);
+                
+            } catch (error) {
+                console.error('PDF 생성 중 오류:', error);
+                alert('PDF 생성 중 오류가 발생했습니다. 다시 시도해주세요.');
+            }
+        }
+
+        function restartTest() {
+            currentQuestion = 0;
+            answers = [];
+            scores = {
+                "문제해결": 0,
+                "강경": 0,
+                "유연": 0,
+                "회피": 0,
+                "타협": 0
+            };
+            selectedChoice = null;
+            
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('nameInputSection').style.display = 'block';
+            document.getElementById('userName').value = '';
+            document.getElementById('startButton').disabled = true;
+            document.getElementById('progressFill').style.width = '0%';
+        }
+
+        function showAlert(message, type = 'info') {
+            const alert = document.getElementById('nameAlert');
+            alert.textContent = message;
+            alert.className = type === 'error' ? 'alert-message error' : 'alert-message';
+            alert.style.display = 'block';
+            
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
